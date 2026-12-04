@@ -1,5 +1,17 @@
 # 修改记录（jt_cli）
 
+## 2026-12-04 AI 调用内容来源标注
+
+- 新增 `src/format/citation.js`，为帖子、评论、公告输出统一补齐原文链接（`url` / `postUrl`）与 `_source` 元数据（含 `site`、`siteUrl`、`citationRule`）。
+- 更新 CLI 读取命令（`post list/show/mine`、`comment list`、`announcement list/show`、`capabilities`、`--help`）输出，附带来源与原文链接。
+- 更新 MCP Server（`src/mcp/server.js`）：初始化 `instructions` 及只读工具 `description` 明确要求引用时标明来源、作者及链接，返回结果同步注入 `url` 与 `_source`。
+- 同步更新 `docs/installation-guide.md`、`jt_frontend/public/jiutian-cli-installation-guide.md` 与 `README.md` 的来源标注说明。
+
+## 2026-11-15 一句话安装（Agent）
+
+- 新增 `docs/installation-guide.md`（面向 AI Agent 的安装/授权/验证步骤）。
+- README 增加一句话提示词入口：`帮我安装九天 CLI: https://forum.9tzy.cn/jiutian-cli-installation-guide.md`。
+
 ## 2026-10-31 记录授权 scopes
 
 - 设备流换 token 后把 `scopes` 写入 `~/.jiutian/config.json`；`auth status` / 登录成功提示展示权限。

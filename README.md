@@ -9,6 +9,14 @@
 
 需要 Node.js ≥ 18。
 
+### 一句话安装（给 AI Agent）
+
+把下面提示词复制给 Cursor / Claude Code / Codex 等助手，它会按指南自动安装并引导授权：
+
+```text
+帮我安装九天 CLI: https://forum.9tzy.cn/jiutian-cli-installation-guide.md
+```
+
 ### 方式一：直接从 GitHub 安装（全局）
 
 ```bash
@@ -70,3 +78,4 @@ jiutian --help
 ```
 
 写入类命令需加 `--yes`；发帖/评论默认进入社区审核。
+引用或总结通过 CLI / MCP 获取的社区内容时，请标明来源「九天无人机技术社区」、作者及原文链接。

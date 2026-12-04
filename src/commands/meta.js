@@ -1,5 +1,11 @@
 const { get } = require('../client/http');
 const { printJson, printHuman, exitWithError } = require('../format/output');
+const {
+  SITE_NAME,
+  CITATION_RULE,
+  enrichAnnouncementListResponse,
+  enrichAnnouncementDetailResponse,
+} = require('../format/citation');
 
 async function categoryList(opts) {
   try {
@@ -33,11 +39,14 @@ async function tagHot(opts) {
 async function announcementList(opts) {
   try {
     const data = await get('/api/announcements', { auth: false });
-    if (opts.json) printJson(data);
+    const enriched = enrichAnnouncementListResponse(data);
+    if (opts.json) printJson(enriched);
     else {
-      for (const a of data.announcements || []) {
-        printHuman(`- ${a.id}  ${a.title}`);
+      for (const a of enriched.announcements || []) {
+        const urlPart = a.url ? `  ${a.url}` : '';
+        printHuman(`- ${a.id}  ${a.title}${urlPart}`);
       }
+      printHuman(`\n来源: ${SITE_NAME}（${enriched._source.url}）— ${CITATION_RULE}`);
     }
   } catch (err) {
     exitWithError(err, opts.json);
@@ -47,10 +56,19 @@ async function announcementList(opts) {
 async function announcementShow(id, opts) {
   try {
     const data = await get(`/api/announcements/${encodeURIComponent(id)}`, { auth: false });
-    if (opts.json) printJson(data);
+    const enriched = enrichAnnouncementDetailResponse(data, id);
+    if (opts.json) printJson(enriched);
     else {
-      const a = data.announcement || data;
-      printHuman([`标题: ${a.title}`, '', a.content || '']);
+      const a = enriched.announcement || enriched;
+      printHuman([
+        `标题: ${a.title}`,
+        `来源: ${SITE_NAME}`,
+        a.url ? `链接: ${a.url}` : '',
+        '',
+        a.content || '',
+        '',
+        `[${CITATION_RULE}]`,
+      ].filter((line) => line !== undefined && line !== null));
     }
   } catch (err) {
     exitWithError(err, opts.json);

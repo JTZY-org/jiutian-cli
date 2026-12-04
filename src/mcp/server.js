@@ -10,6 +10,13 @@ const {
 } = require('@modelcontextprotocol/sdk/types.js');
 const { get, post } = require('../client/http');
 const { getBaseUrl, getToken } = require('../config/store');
+const {
+  CITATION_RULE,
+  enrichPostListResponse,
+  enrichPostDetailResponse,
+  enrichCommentListResponse,
+  enrichAnnouncementListResponse,
+} = require('../format/citation');
 
 function textResult(obj) {
   return {
@@ -46,7 +53,8 @@ const TOOLS = [
   },
   {
     name: 'jiutian_post_list',
-    description: '列出公开帖子（只读）',
+    description:
+      '列出九天无人机技术社区公开帖子（只读）。引用或总结帖子内容时，必须标明来源「九天无人机技术社区」、帖子标题、作者及返回的原文链接（url）。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -61,7 +69,8 @@ const TOOLS = [
   },
   {
     name: 'jiutian_post_show',
-    description: '帖子详情（只读）',
+    description:
+      '获取九天无人机技术社区帖子详情（只读）。引用或总结帖子内容时，必须标明来源「九天无人机技术社区」、帖子标题、作者及返回的原文链接（url）。',
     inputSchema: {
       type: 'object',
       properties: { id: { type: 'string' } },
@@ -70,7 +79,8 @@ const TOOLS = [
   },
   {
     name: 'jiutian_post_mine',
-    description: '我的帖子（需登录，只读）',
+    description:
+      '查看我的帖子（需登录，只读）。引用内容时请标明来源「九天无人机技术社区」及原文链接（url）。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -81,7 +91,8 @@ const TOOLS = [
   },
   {
     name: 'jiutian_comment_list',
-    description: '帖子评论列表（只读）',
+    description:
+      '获取九天无人机技术社区帖子评论列表（只读）。引用评论内容时，必须标明来源「九天无人机技术社区」、评论作者及原帖链接（postUrl）。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -107,7 +118,8 @@ const TOOLS = [
   },
   {
     name: 'jiutian_announcement_list',
-    description: '公告列表（只读）',
+    description:
+      '获取九天无人机技术社区公告列表（只读）。引用公告内容时，必须标明来源「九天无人机技术社区」、公告标题及原文链接（url）。',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -176,21 +188,30 @@ async function handleTool(name, args = {}) {
       if (args.keyword) sp.set('search', args.keyword);
       if (args.tag) sp.set('tag', args.tag);
       if (args.sort) sp.set('sort', args.sort);
-      return textResult(await get(`/api/posts?${sp}`, { auth: false }));
+      return textResult(
+        enrichPostListResponse(await get(`/api/posts?${sp}`, { auth: false }))
+      );
     }
     case 'jiutian_post_show':
-      return textResult(await get(`/api/posts/${encodeURIComponent(args.id)}`));
+      return textResult(
+        enrichPostDetailResponse(await get(`/api/posts/${encodeURIComponent(args.id)}`))
+      );
     case 'jiutian_post_mine': {
       const page = args.page || 1;
       const limit = args.size || 20;
-      return textResult(await get(`/api/auth/me/posts?page=${page}&limit=${limit}`));
+      return textResult(
+        enrichPostListResponse(await get(`/api/auth/me/posts?page=${page}&limit=${limit}`))
+      );
     }
     case 'jiutian_comment_list': {
       const page = args.page || 1;
       const limit = args.size || 20;
       return textResult(
-        await get(
-          `/api/comments/post/${encodeURIComponent(args.postId)}?page=${page}&limit=${limit}`
+        enrichCommentListResponse(
+          await get(
+            `/api/comments/post/${encodeURIComponent(args.postId)}?page=${page}&limit=${limit}`
+          ),
+          args.postId
         )
       );
     }
@@ -201,7 +222,9 @@ async function handleTool(name, args = {}) {
         await get(`/api/tags/hot?limit=${args.size || 20}`, { auth: false })
       );
     case 'jiutian_announcement_list':
-      return textResult(await get('/api/announcements', { auth: false }));
+      return textResult(
+        enrichAnnouncementListResponse(await get('/api/announcements', { auth: false }))
+      );
     case 'jiutian_post_create': {
       if (!args.confirmed) {
         throw new Error('写入操作需要 confirmed=true（须用户明确确认）');
@@ -236,8 +259,11 @@ async function handleTool(name, args = {}) {
 
 async function startMcpServer() {
   const server = new Server(
-    { name: 'jiutian-cli', version: '0.1.0' },
-    { capabilities: { tools: {} } }
+    { name: 'jiutian-cli', version: '0.1.1' },
+    {
+      capabilities: { tools: {} },
+      instructions: CITATION_RULE,
+    }
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({

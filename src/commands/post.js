@@ -1,5 +1,11 @@
 const { get, post, put, del } = require('../client/http');
 const { printJson, printHuman, exitWithError } = require('../format/output');
+const {
+  SITE_NAME,
+  CITATION_RULE,
+  enrichPostListResponse,
+  enrichPostDetailResponse,
+} = require('../format/citation');
 
 function qs(params) {
   const sp = new URLSearchParams();
@@ -26,13 +32,16 @@ async function postList(opts) {
       })}`,
       { auth: false }
     );
-    if (opts.json) printJson(data);
+    const enriched = enrichPostListResponse(data);
+    if (opts.json) printJson(enriched);
     else {
-      const posts = data.posts || [];
-      printHuman(`共 ${data.total ?? posts.length} 篇（第 ${data.currentPage}/${data.totalPages} 页）`);
+      const posts = enriched.posts || [];
+      printHuman(`共 ${enriched.total ?? posts.length} 篇（第 ${enriched.currentPage}/${enriched.totalPages} 页）`);
       for (const p of posts) {
-        printHuman(`- ${p.id}  ${p.title}  [${p.category || '-'}]  赞${p.likes ?? 0} 阅${p.views ?? 0}`);
+        const urlPart = p.url ? `  ${p.url}` : '';
+        printHuman(`- ${p.id}  ${p.title}  [${p.category || '-'}]  赞${p.likes ?? 0} 阅${p.views ?? 0}${urlPart}`);
       }
+      printHuman(`\n来源: ${SITE_NAME}（${enriched._source.siteUrl}）— ${CITATION_RULE}`);
     }
   } catch (err) {
     exitWithError(err, opts.json);
@@ -42,17 +51,22 @@ async function postList(opts) {
 async function postShow(id, opts) {
   try {
     const data = await get(`/api/posts/${encodeURIComponent(id)}`);
-    if (opts.json) printJson(data);
+    const enriched = enrichPostDetailResponse(data);
+    if (opts.json) printJson(enriched);
     else {
       printHuman([
-        `标题: ${data.title}`,
-        `ID: ${data.id}`,
-        `状态: ${data.status}  可见性: ${data.visibility}`,
-        `作者: ${data.author?.username || data.authorId}`,
-        `分类: ${data.category || '-'}  标签: ${(data.tags || []).join(',') || '-'}`,
+        `标题: ${enriched.title}`,
+        `ID: ${enriched.id}`,
+        `来源: ${SITE_NAME}`,
+        enriched.url ? `链接: ${enriched.url}` : '',
+        `状态: ${enriched.status}  可见性: ${enriched.visibility}`,
+        `作者: ${enriched.author?.username || enriched.authorId}`,
+        `分类: ${enriched.category || '-'}  标签: ${(enriched.tags || []).join(',') || '-'}`,
         '',
-        data.content || data.summary || '',
-      ]);
+        enriched.content || enriched.summary || '',
+        '',
+        `[${CITATION_RULE}]`,
+      ].filter((line) => line !== undefined && line !== null));
     }
   } catch (err) {
     exitWithError(err, opts.json);
@@ -64,13 +78,16 @@ async function postMine(opts) {
     const data = await get(
       `/api/auth/me/posts${qs({ page: opts.page, limit: opts.size })}`
     );
-    if (opts.json) printJson(data);
+    const enriched = enrichPostListResponse(data);
+    if (opts.json) printJson(enriched);
     else {
-      const posts = data.posts || data.records || [];
+      const posts = enriched.posts || enriched.records || [];
       printHuman(`我的帖子 ${posts.length} 条`);
       for (const p of posts) {
-        printHuman(`- ${p.id || p._id}  [${p.status}]  ${p.title}`);
+        const urlPart = p.url ? `  ${p.url}` : '';
+        printHuman(`- ${p.id || p._id}  [${p.status}]  ${p.title}${urlPart}`);
       }
+      printHuman(`\n来源: ${SITE_NAME}（${enriched._source.siteUrl}）— ${CITATION_RULE}`);
     }
   } catch (err) {
     exitWithError(err, opts.json);

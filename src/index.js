@@ -38,8 +38,8 @@ const program = new Command();
 
 program
   .name('jiutian')
-  .description('九天无人机技术社区 CLI')
-  .version('0.1.0')
+  .description('九天无人机技术社区 CLI（引用或总结社区内容时请标明来源、作者及原文链接）')
+  .version('0.1.1')
   .option('--json', '以 JSON 输出', false);
 
 function withGlobal(opts = {}) {

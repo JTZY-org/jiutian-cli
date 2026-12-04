@@ -1,5 +1,10 @@
 const { get, post, del } = require('../client/http');
 const { printJson, printHuman, exitWithError } = require('../format/output');
+const {
+  SITE_NAME,
+  CITATION_RULE,
+  enrichCommentListResponse,
+} = require('../format/citation');
 
 async function commentList(opts) {
   try {
@@ -10,14 +15,17 @@ async function commentList(opts) {
     const data = await get(
       `/api/comments/post/${encodeURIComponent(postId)}?page=${page}&limit=${limit}`
     );
-    if (opts.json) printJson(data);
+    const enriched = enrichCommentListResponse(data, postId);
+    if (opts.json) printJson(enriched);
     else {
-      const comments = data.comments || [];
-      printHuman(`评论 ${data.total ?? comments.length} 条`);
+      const comments = enriched.comments || [];
+      printHuman(`评论 ${enriched.total ?? comments.length} 条`);
+      if (enriched.postUrl) printHuman(`原帖链接: ${enriched.postUrl}`);
       for (const c of comments) {
         const author = c.author?.username || c.author?.account || c.authorId;
         printHuman(`- ${c.id}  [${c.status}]  ${author}: ${String(c.content || '').slice(0, 80)}`);
       }
+      printHuman(`\n来源: ${SITE_NAME} — ${CITATION_RULE}`);
     }
   } catch (err) {
     exitWithError(err, opts.json);

@@ -1,4 +1,5 @@
 const { printJson, printHuman } = require('../format/output');
+const { CITATION_RULE } = require('../format/citation');
 
 /** 静态能力表（与第一期命令面对齐） */
 const CAPABILITIES = [
@@ -26,12 +27,13 @@ const CAPABILITIES = [
 ];
 
 function capabilitiesList(opts) {
-  if (opts.json) printJson({ capabilities: CAPABILITIES });
+  if (opts.json) printJson({ capabilities: CAPABILITIES, citationRule: CITATION_RULE });
   else {
     printHuman('九天 CLI 能力清单：');
     for (const c of CAPABILITIES) {
       printHuman(`  ${c.id}  [${c.risk}]  ${c.desc}`);
     }
+    printHuman(`\n引用规范：${CITATION_RULE}`);
   }
 }
 
