@@ -22,6 +22,10 @@ const CAPABILITIES = [
   { id: 'tag.hot', risk: 'read', role: 'any', desc: '热门标签' },
   { id: 'announcement.list', risk: 'read', role: 'any', desc: '公告列表' },
   { id: 'announcement.show', risk: 'read', role: 'any', desc: '公告详情' },
+  { id: 'doc.list', risk: 'read', role: 'any', desc: '官网技术文档列表' },
+  { id: 'doc.show', risk: 'read', role: 'any', desc: '官网技术文档详情' },
+  { id: 'sdk.list', risk: 'read', role: 'any', desc: '官网 SDK 下载中心列表' },
+  { id: 'sdk.show', risk: 'read', role: 'any', desc: '官网 SDK 分类详情与资料链接' },
   { id: 'doctor', risk: 'read', role: 'any', desc: '环境诊断' },
   { id: 'mcp.serve', risk: 'read', role: 'any', desc: 'MCP stdio 服务' },
 ];

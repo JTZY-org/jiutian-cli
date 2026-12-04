@@ -32,6 +32,10 @@ const {
   tagHot,
   announcementList,
   announcementShow,
+  docList,
+  docShow,
+  sdkList,
+  sdkShow,
 } = require('./commands/meta');
 
 const program = new Command();
@@ -231,6 +235,30 @@ announcement
   .argument('<id>', '公告 ID')
   .option('--json', 'JSON 输出')
   .action((id, opts) => announcementShow(id, withGlobal(opts)));
+
+const docCmd = program.command('doc').alias('docs').description('官网技术文档');
+docCmd
+  .command('list')
+  .option('-k, --keyword <q>', '按关键词过滤')
+  .option('--json', 'JSON 输出')
+  .action((opts) => docList(withGlobal(opts)));
+docCmd
+  .command('show')
+  .argument('<idOrName>', '文档分类 ID 或名称')
+  .option('--json', 'JSON 输出')
+  .action((idOrName, opts) => docShow(idOrName, withGlobal(opts)));
+
+const sdkCmd = program.command('sdk').description('官网 SDK 下载中心');
+sdkCmd
+  .command('list')
+  .option('-k, --keyword <q>', '按关键词过滤')
+  .option('--json', 'JSON 输出')
+  .action((opts) => sdkList(withGlobal(opts)));
+sdkCmd
+  .command('show')
+  .argument('<idOrName>', 'SDK 分类 ID 或名称')
+  .option('--json', 'JSON 输出')
+  .action((idOrName, opts) => sdkShow(idOrName, withGlobal(opts)));
 
 const mcp = program.command('mcp').description('MCP');
 mcp

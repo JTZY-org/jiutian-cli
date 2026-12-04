@@ -1,11 +1,12 @@
 # 修改记录（jt_cli）
 
-## 2026-12-04 AI 调用内容来源标注
+## 2026-12-04 新增技术文档与 SDK 下载中心查询 + AI 来源标注
 
-- 新增 `src/format/citation.js`，为帖子、评论、公告输出统一补齐原文链接（`url` / `postUrl`）与 `_source` 元数据（含 `site`、`siteUrl`、`citationRule`）。
+- 新增 `src/format/citation.js`，为帖子、评论、公告、技术文档、SDK 资料输出统一补齐原文/页面/下载链接与 `_source` 元数据（含 `site`、`siteUrl`、`citationRule`）。
+- 新增 CLI 命令：`jiutian doc list/show`（别名 `docs`）、`jiutian sdk list/show`，支持 `--keyword` 与 `--json`。
 - 更新 CLI 读取命令（`post list/show/mine`、`comment list`、`announcement list/show`、`capabilities`、`--help`）输出，附带来源与原文链接。
-- 更新 MCP Server（`src/mcp/server.js`）：初始化 `instructions` 及只读工具 `description` 明确要求引用时标明来源、作者及链接，返回结果同步注入 `url` 与 `_source`。
-- 同步更新 `docs/installation-guide.md`、`jt_frontend/public/jiutian-cli-installation-guide.md` 与 `README.md` 的来源标注说明。
+- 更新 MCP Server（`src/mcp/server.js`）：新增 `jiutian_announcement_show`、`jiutian_doc_list`、`jiutian_sdk_list`；初始化 `instructions` 及只读工具 `description` 明确要求引用时标明来源、作者及链接，返回结果同步注入 `url` 与 `_source`。
+- 同步更新 `docs/installation-guide.md`、`jt_frontend/public/jiutian-cli-installation-guide.md` 与 `README.md`。
 
 ## 2026-11-15 一句话安装（Agent）
 

@@ -74,6 +74,9 @@ jiutian auth status
 jiutian account show --json
 jiutian post show <id>
 jiutian comment list --post-id <id>
+jiutian doc list
+jiutian sdk list
+jiutian announcement list
 jiutian --help
 ```
 

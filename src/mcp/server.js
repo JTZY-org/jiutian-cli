@@ -16,7 +16,28 @@ const {
   enrichPostDetailResponse,
   enrichCommentListResponse,
   enrichAnnouncementListResponse,
+  enrichAnnouncementDetailResponse,
+  enrichDocumentationResponse,
+  enrichSdkDownloadResponse,
 } = require('../format/citation');
+
+function filterCenterCategories(categories, keyword) {
+  const kw = String(keyword || '').trim().toLowerCase();
+  if (!kw) return categories;
+  return (Array.isArray(categories) ? categories : []).filter((c) => {
+    const hay = [
+      c.name,
+      c.description,
+      c.introText,
+      c.guideText,
+      ...(Array.isArray(c.resources) ? c.resources.map((r) => `${r.title || ''} ${r.fileName || ''}`) : []),
+    ]
+      .filter(Boolean)
+      .join('\n')
+      .toLowerCase();
+    return hay.includes(kw);
+  });
+}
 
 function textResult(obj) {
   return {
@@ -123,6 +144,38 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'jiutian_announcement_show',
+    description:
+      '获取九天无人机技术社区单条公告详情（只读）。引用公告内容时，必须标明来源「九天无人机技术社区」、公告标题及原文链接（url）。',
+    inputSchema: {
+      type: 'object',
+      properties: { id: { type: 'string' } },
+      required: ['id'],
+    },
+  },
+  {
+    name: 'jiutian_doc_list',
+    description:
+      '获取九天无人机技术社区官网技术文档中心内容（只读，含各分类说明、正文 introText/guideText）。支持 keyword 过滤。引用时必须标明来源「九天无人机技术社区 技术文档」及页面链接（url）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        keyword: { type: 'string', description: '可选关键词过滤' },
+      },
+    },
+  },
+  {
+    name: 'jiutian_sdk_list',
+    description:
+      '获取九天无人机技术社区官网 SDK 下载中心内容与资料下载链接（只读）。支持 keyword 过滤。引用时必须标明来源「九天无人机技术社区 SDK 下载中心」及页面/下载链接。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        keyword: { type: 'string', description: '可选关键词过滤' },
+      },
+    },
+  },
+  {
     name: 'jiutian_post_create',
     description:
       '【需用户确认｜CLI 令牌等同网页全量登录】创建帖子，默认 pending。调用前必须征得用户明确同意；confirmed 必须为 true（仅客户端约束）。',
@@ -225,6 +278,31 @@ async function handleTool(name, args = {}) {
       return textResult(
         enrichAnnouncementListResponse(await get('/api/announcements', { auth: false }))
       );
+    case 'jiutian_announcement_show':
+      return textResult(
+        enrichAnnouncementDetailResponse(
+          await get(`/api/announcements/${encodeURIComponent(args.id)}`, { auth: false }),
+          args.id
+        )
+      );
+    case 'jiutian_doc_list': {
+      const enriched = enrichDocumentationResponse(
+        await get('/api/download/documentation-center', { auth: false })
+      );
+      return textResult({
+        ...enriched,
+        categories: filterCenterCategories(enriched.categories, args.keyword),
+      });
+    }
+    case 'jiutian_sdk_list': {
+      const enriched = enrichSdkDownloadResponse(
+        await get('/api/download/sdk-download-center', { auth: false })
+      );
+      return textResult({
+        ...enriched,
+        categories: filterCenterCategories(enriched.categories, args.keyword),
+      });
+    }
     case 'jiutian_post_create': {
       if (!args.confirmed) {
         throw new Error('写入操作需要 confirmed=true（须用户明确确认）');

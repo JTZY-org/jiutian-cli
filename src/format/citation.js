@@ -22,6 +22,34 @@ function buildAnnouncementUrl(id, baseUrl) {
   return `${normalizeBase(baseUrl)}/announcements/${encodeURIComponent(String(id))}`;
 }
 
+function buildDocumentationUrl(baseUrl) {
+  return `${normalizeBase(baseUrl)}/documentation`;
+}
+
+function buildSdkDownloadUrl(baseUrl) {
+  return `${normalizeBase(baseUrl)}/sdk-download`;
+}
+
+function buildMaterialDownloadUrl(id, baseUrl) {
+  if (id === undefined || id === null || id === '') return null;
+  return `${normalizeBase(baseUrl)}/api/download/material/${encodeURIComponent(String(id))}`;
+}
+
+function stripHtml(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function buildSourceMeta({ url, title, author, baseUrl } = {}) {
   const siteUrl = normalizeBase(baseUrl);
   const meta = {
@@ -126,11 +154,63 @@ function enrichAnnouncementDetailResponse(data, id, baseUrl) {
   return out;
 }
 
+function enrichCenterCategories(categories, pageUrl, siteUrl, includeDownloadUrl) {
+  return (Array.isArray(categories) ? categories : []).map((cat) => {
+    const out = {
+      ...cat,
+      url: pageUrl,
+      introText: stripHtml(cat.introHtml),
+      guideText: stripHtml(cat.guideHtml),
+    };
+    if (includeDownloadUrl && Array.isArray(cat.resources)) {
+      out.resources = cat.resources.map((r) => ({
+        ...r,
+        downloadUrl: r.externalUrl || buildMaterialDownloadUrl(r.id, siteUrl) || r.fileUrl || '',
+      }));
+    }
+    return out;
+  });
+}
+
+function enrichDocumentationResponse(data, baseUrl) {
+  if (!data || typeof data !== 'object') return data;
+  const siteUrl = normalizeBase(baseUrl);
+  const pageUrl = buildDocumentationUrl(siteUrl);
+  return {
+    ...data,
+    categories: enrichCenterCategories(data.categories, pageUrl, siteUrl, false),
+    _source: buildSourceMeta({
+      url: pageUrl,
+      title: '技术文档中心',
+      baseUrl: siteUrl,
+    }),
+  };
+}
+
+function enrichSdkDownloadResponse(data, baseUrl) {
+  if (!data || typeof data !== 'object') return data;
+  const siteUrl = normalizeBase(baseUrl);
+  const pageUrl = buildSdkDownloadUrl(siteUrl);
+  return {
+    ...data,
+    categories: enrichCenterCategories(data.categories, pageUrl, siteUrl, true),
+    _source: buildSourceMeta({
+      url: pageUrl,
+      title: 'SDK 下载中心',
+      baseUrl: siteUrl,
+    }),
+  };
+}
+
 module.exports = {
   SITE_NAME,
   CITATION_RULE,
   buildPostUrl,
   buildAnnouncementUrl,
+  buildDocumentationUrl,
+  buildSdkDownloadUrl,
+  buildMaterialDownloadUrl,
+  stripHtml,
   buildSourceMeta,
   enrichPostItem,
   enrichPostListResponse,
@@ -139,4 +219,6 @@ module.exports = {
   enrichAnnouncementItem,
   enrichAnnouncementListResponse,
   enrichAnnouncementDetailResponse,
+  enrichDocumentationResponse,
+  enrichSdkDownloadResponse,
 };
