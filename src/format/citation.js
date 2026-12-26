@@ -30,6 +30,11 @@ function buildSdkDownloadUrl(baseUrl) {
   return `${normalizeBase(baseUrl)}/sdk-download`;
 }
 
+function buildFaqUrl(code, baseUrl) {
+  const base = `${normalizeBase(baseUrl)}/faq`;
+  return code ? `${base}#${encodeURIComponent(String(code))}` : base;
+}
+
 function buildMaterialDownloadUrl(id, baseUrl) {
   if (id === undefined || id === null || id === '') return null;
   return `${normalizeBase(baseUrl)}/api/download/material/${encodeURIComponent(String(id))}`;
@@ -202,6 +207,45 @@ function enrichSdkDownloadResponse(data, baseUrl) {
   };
 }
 
+function enrichFaqResponse(data, baseUrl) {
+  if (!data || typeof data !== 'object') return data;
+  const siteUrl = normalizeBase(baseUrl);
+  const pageUrl = buildFaqUrl(null, siteUrl);
+  const categories = (Array.isArray(data.categories) ? data.categories : []).map((cat) => ({
+    ...cat,
+    url: pageUrl,
+    items: (Array.isArray(cat.items) ? cat.items : []).map((it) => ({
+      ...it,
+      url: buildFaqUrl(it.code || it.id, siteUrl),
+    })),
+  }));
+  return {
+    ...data,
+    categories,
+    markdownUrl: `${siteUrl}/docs/faq.md`,
+    _source: buildSourceMeta({
+      url: pageUrl,
+      title: data.title || '常见问题与技术解答 (FAQ)',
+      baseUrl: siteUrl,
+    }),
+  };
+}
+
+function enrichFaqItemResponse(data, baseUrl) {
+  if (!data || typeof data !== 'object') return data;
+  const siteUrl = normalizeBase(baseUrl);
+  const item = data.item && typeof data.item === 'object' ? data.item : data;
+  const url = buildFaqUrl(item.code || item.id, siteUrl);
+  return {
+    ...(data.item ? { ...data, item: { ...item, url } } : { ...item, url }),
+    _source: buildSourceMeta({
+      url,
+      title: item.code ? `${item.code}：${item.question}` : item.question,
+      baseUrl: siteUrl,
+    }),
+  };
+}
+
 module.exports = {
   SITE_NAME,
   CITATION_RULE,
@@ -209,6 +253,7 @@ module.exports = {
   buildAnnouncementUrl,
   buildDocumentationUrl,
   buildSdkDownloadUrl,
+  buildFaqUrl,
   buildMaterialDownloadUrl,
   stripHtml,
   buildSourceMeta,
@@ -221,4 +266,6 @@ module.exports = {
   enrichAnnouncementDetailResponse,
   enrichDocumentationResponse,
   enrichSdkDownloadResponse,
+  enrichFaqResponse,
+  enrichFaqItemResponse,
 };

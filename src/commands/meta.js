@@ -7,6 +7,8 @@ const {
   enrichAnnouncementDetailResponse,
   enrichDocumentationResponse,
   enrichSdkDownloadResponse,
+  enrichFaqResponse,
+  enrichFaqItemResponse,
 } = require('../format/citation');
 
 function filterCategoriesByKeyword(categories, keyword) {
@@ -235,6 +237,59 @@ async function sdkShow(idOrName, opts = {}) {
   }
 }
 
+async function faqList(opts = {}) {
+  try {
+    const sp = new URLSearchParams();
+    if (opts.keyword) sp.set('keyword', String(opts.keyword));
+    if (opts.category) sp.set('category', String(opts.category));
+    const qs = sp.toString();
+    const data = await get(`/api/faq${qs ? `?${qs}` : ''}`, { auth: false });
+    const enriched = enrichFaqResponse(data);
+    if (opts.json) printJson(enriched);
+    else {
+      const categories = enriched.categories || [];
+      if (!categories.length) {
+        printHuman('暂无匹配的 FAQ 问答');
+      } else {
+        printHuman(`${enriched.title || 'FAQ 问答中心'}（共 ${enriched.totalCategories || categories.length} 个专题，${enriched.totalItems || 0} 条问答）：`);
+        for (const cat of categories) {
+          printHuman(`\n[${cat.name}]`);
+          for (const it of cat.items || []) {
+            printHuman(`  - ${it.code || it.id}  ${it.question}`);
+          }
+        }
+      }
+      printHuman(`\n查看详情: jiutian faq show <题号，如 Q1.1>`);
+      printHuman(`来源: ${SITE_NAME} FAQ（${enriched._source.url}）— ${CITATION_RULE}`);
+    }
+  } catch (err) {
+    exitWithError(err, opts.json);
+  }
+}
+
+async function faqShow(idOrCode, opts = {}) {
+  try {
+    const data = await get(`/api/faq/${encodeURIComponent(idOrCode)}`, { auth: false });
+    const enriched = enrichFaqItemResponse(data);
+    const item = enriched.item || enriched;
+    if (opts.json) printJson(enriched);
+    else {
+      printHuman([
+        `题号: ${item.code || item.id}`,
+        `问题: ${item.question}`,
+        item.categoryName ? `所属专题: ${item.categoryName}` : '',
+        `链接: ${item.url}`,
+        '',
+        item.answerMarkdown || '（暂无解答）',
+        '',
+        `[${CITATION_RULE}]`,
+      ].filter((line) => line !== undefined && line !== null && line !== ''));
+    }
+  } catch (err) {
+    exitWithError(err, opts.json);
+  }
+}
+
 module.exports = {
   categoryList,
   tagHot,
@@ -244,4 +299,6 @@ module.exports = {
   docShow,
   sdkList,
   sdkShow,
+  faqList,
+  faqShow,
 };

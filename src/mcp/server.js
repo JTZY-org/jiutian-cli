@@ -19,6 +19,8 @@ const {
   enrichAnnouncementDetailResponse,
   enrichDocumentationResponse,
   enrichSdkDownloadResponse,
+  enrichFaqResponse,
+  enrichFaqItemResponse,
 } = require('../format/citation');
 
 function filterCenterCategories(categories, keyword) {
@@ -176,6 +178,30 @@ const TOOLS = [
     },
   },
   {
+    name: 'jiutian_faq_list',
+    description:
+      '获取九天无人机技术社区官网 FAQ 常见问题与飞控/天空端/地面站配置问答库（只读）。支持 keyword 与 category 过滤。引用时请标明来源「九天无人机技术社区 FAQ」及原文链接（url）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        keyword: { type: 'string', description: '可选关键词过滤（如 刷机、图传、ELRS、光流）' },
+        category: { type: 'string', description: '可选专题分类 ID/slug/名称过滤' },
+      },
+    },
+  },
+  {
+    name: 'jiutian_faq_show',
+    description:
+      '按题号（如 Q1.1、Q5.3）或条目 ID 获取单条 FAQ 技术问答详情（只读）。引用时请标明来源「九天无人机技术社区 FAQ」及原文链接（url）。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        idOrCode: { type: 'string', description: '题号（如 Q1.1）或 FAQ 条目 ID' },
+      },
+      required: ['idOrCode'],
+    },
+  },
+  {
     name: 'jiutian_post_create',
     description:
       '【需用户确认｜CLI 令牌等同网页全量登录】创建帖子，默认 pending。调用前必须征得用户明确同意；confirmed 必须为 true（仅客户端约束）。',
@@ -303,6 +329,22 @@ async function handleTool(name, args = {}) {
         categories: filterCenterCategories(enriched.categories, args.keyword),
       });
     }
+    case 'jiutian_faq_list': {
+      const sp = new URLSearchParams();
+      if (args.keyword) sp.set('keyword', String(args.keyword));
+      if (args.category) sp.set('category', String(args.category));
+      const qs = sp.toString();
+      const enriched = enrichFaqResponse(
+        await get(`/api/faq${qs ? `?${qs}` : ''}`, { auth: false })
+      );
+      return textResult(enriched);
+    }
+    case 'jiutian_faq_show': {
+      const enriched = enrichFaqItemResponse(
+        await get(`/api/faq/${encodeURIComponent(args.idOrCode)}`, { auth: false })
+      );
+      return textResult(enriched);
+    }
     case 'jiutian_post_create': {
       if (!args.confirmed) {
         throw new Error('写入操作需要 confirmed=true（须用户明确确认）');
@@ -337,7 +379,7 @@ async function handleTool(name, args = {}) {
 
 async function startMcpServer() {
   const server = new Server(
-    { name: 'jiutian-cli', version: '0.1.1' },
+    { name: 'jiutian-cli', version: '0.1.2' },
     {
       capabilities: { tools: {} },
       instructions: CITATION_RULE,

@@ -36,6 +36,8 @@ const {
   docShow,
   sdkList,
   sdkShow,
+  faqList,
+  faqShow,
 } = require('./commands/meta');
 
 const program = new Command();
@@ -43,7 +45,7 @@ const program = new Command();
 program
   .name('jiutian')
   .description('九天无人机技术社区 CLI（引用或总结社区内容时请标明来源、作者及原文链接）')
-  .version('0.1.1')
+  .version('0.1.2')
   .option('--json', '以 JSON 输出', false);
 
 function withGlobal(opts = {}) {
@@ -259,6 +261,19 @@ sdkCmd
   .argument('<idOrName>', 'SDK 分类 ID 或名称')
   .option('--json', 'JSON 输出')
   .action((idOrName, opts) => sdkShow(idOrName, withGlobal(opts)));
+
+const faqCmd = program.command('faq').alias('faqs').description('官网 FAQ 常见问题与飞控配置问答');
+faqCmd
+  .command('list')
+  .option('-k, --keyword <q>', '按关键词过滤')
+  .option('-c, --category <cat>', '按专题分类过滤')
+  .option('--json', 'JSON 输出')
+  .action((opts) => faqList(withGlobal(opts)));
+faqCmd
+  .command('show')
+  .argument('<idOrCode>', 'FAQ 题号（如 Q1.1、Q5.3）或 ID')
+  .option('--json', 'JSON 输出')
+  .action((idOrCode, opts) => faqShow(idOrCode, withGlobal(opts)));
 
 const mcp = program.command('mcp').description('MCP');
 mcp

@@ -26,6 +26,8 @@ const CAPABILITIES = [
   { id: 'doc.show', risk: 'read', role: 'any', desc: '官网技术文档详情' },
   { id: 'sdk.list', risk: 'read', role: 'any', desc: '官网 SDK 下载中心列表' },
   { id: 'sdk.show', risk: 'read', role: 'any', desc: '官网 SDK 分类详情与资料链接' },
+  { id: 'faq.list', risk: 'read', role: 'any', desc: '官网 FAQ 常见问题与飞控配置解答列表' },
+  { id: 'faq.show', risk: 'read', role: 'any', desc: '官网 FAQ 单条技术问答详情（支持题号如 Q1.1）' },
   { id: 'doctor', risk: 'read', role: 'any', desc: '环境诊断' },
   { id: 'mcp.serve', risk: 'read', role: 'any', desc: 'MCP stdio 服务' },
 ];

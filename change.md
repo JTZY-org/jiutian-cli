@@ -1,5 +1,11 @@
 # 修改记录（jt_cli）
 
+## 2026-12-26 新增官网 FAQ 常见问题与飞控配置问答只读查询（v0.1.2）
+
+- 新增 CLI 只读命令：`jiutian faq list`（别名 `faqs`，支持 `-k/--keyword`、`-c/--category`、`--json`）与 `jiutian faq show <idOrCode>`（支持直接按题号如 `Q1.1`、`Q5.3` 查询详情）。
+- 新增 MCP 只读工具：`jiutian_faq_list`、`jiutian_faq_show`，均采用 `{ auth: false }` 免登录公开只读请求，并在 `src/format/citation.js` 中自动注入原文锚点链接（`https://forum.9tzy.cn/faq#Q1.1`）与 `_source` 引用元数据。
+- 同步更新 `capabilities`、`docs/installation-guide.md` 与 `README.md`。
+
 ## 2026-12-04 新增技术文档与 SDK 下载中心查询 + AI 来源标注
 
 - 新增 `src/format/citation.js`，为帖子、评论、公告、技术文档、SDK 资料输出统一补齐原文/页面/下载链接与 `_source` 元数据（含 `site`、`siteUrl`、`citationRule`）。

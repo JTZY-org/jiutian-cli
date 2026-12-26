@@ -76,6 +76,8 @@ jiutian post show <id>
 jiutian comment list --post-id <id>
 jiutian doc list
 jiutian sdk list
+jiutian faq list
+jiutian faq show Q1.1
 jiutian announcement list
 jiutian --help
 ```
