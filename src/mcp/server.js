@@ -8,7 +8,7 @@ const {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } = require('@modelcontextprotocol/sdk/types.js');
-const { get, post } = require('../client/http');
+const { get, post, uploadFile } = require('../client/http');
 const { getBaseUrl, getToken } = require('../config/store');
 const {
   CITATION_RULE,
@@ -247,6 +247,45 @@ const TOOLS = [
       required: ['id', 'confirmed'],
     },
   },
+  {
+    name: 'jiutian_upload_image',
+    description: '【需用户确认｜需发帖权限】上传帖子配图（默认自动压缩并转为 WebP），返回图片 URL',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filePath: { type: 'string' },
+        compress: { type: 'boolean', description: '是否自动压缩（默认 true）' },
+        confirmed: { type: 'boolean', description: '必须为 true 表示用户已确认' },
+      },
+      required: ['filePath', 'confirmed'],
+    },
+  },
+  {
+    name: 'jiutian_upload_comment_image',
+    description: '【需用户确认｜需评论权限】上传评论配图（默认自动压缩并转为 WebP），返回图片 URL',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filePath: { type: 'string' },
+        compress: { type: 'boolean', description: '是否自动压缩（默认 true）' },
+        confirmed: { type: 'boolean', description: '必须为 true 表示用户已确认' },
+      },
+      required: ['filePath', 'confirmed'],
+    },
+  },
+  {
+    name: 'jiutian_upload_video',
+    description: '【需用户确认｜需发帖权限】上传帖子视频（默认自动压缩为 H.264 MP4），返回视频 URL',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        filePath: { type: 'string' },
+        compress: { type: 'boolean', description: '是否自动压缩（默认 true）' },
+        confirmed: { type: 'boolean', description: '必须为 true 表示用户已确认' },
+      },
+      required: ['filePath', 'confirmed'],
+    },
+  },
 ];
 
 async function handleTool(name, args = {}) {
@@ -371,6 +410,36 @@ async function handleTool(name, args = {}) {
         throw new Error('写入操作需要 confirmed=true（须用户明确确认）');
       }
       return textResult(await post(`/api/posts/${encodeURIComponent(args.id)}/like`, {}));
+    }
+    case 'jiutian_upload_image': {
+      if (!args.confirmed) {
+        throw new Error('上传操作需要 confirmed=true（须用户明确确认）');
+      }
+      return textResult(
+        await uploadFile('/api/upload/image', args.filePath, {
+          compress: args.compress !== false,
+        })
+      );
+    }
+    case 'jiutian_upload_comment_image': {
+      if (!args.confirmed) {
+        throw new Error('上传操作需要 confirmed=true（须用户明确确认）');
+      }
+      return textResult(
+        await uploadFile('/api/upload/comment-image', args.filePath, {
+          compress: args.compress !== false,
+        })
+      );
+    }
+    case 'jiutian_upload_video': {
+      if (!args.confirmed) {
+        throw new Error('上传操作需要 confirmed=true（须用户明确确认）');
+      }
+      return textResult(
+        await uploadFile('/api/upload/video', args.filePath, {
+          compress: args.compress !== false,
+        })
+      );
     }
     default:
       throw new Error(`未知工具: ${name}`);

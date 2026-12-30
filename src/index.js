@@ -28,6 +28,11 @@ const {
   commentLike,
 } = require('./commands/comment');
 const {
+  uploadImage,
+  uploadCommentImage,
+  uploadVideo,
+} = require('./commands/upload');
+const {
   categoryList,
   tagHot,
   announcementList,
@@ -45,7 +50,7 @@ const program = new Command();
 program
   .name('jiutian')
   .description('九天无人机技术社区 CLI（引用或总结社区内容时请标明来源、作者及原文链接）')
-  .version('0.1.2')
+  .version('0.2.0')
   .option('--json', '以 JSON 输出', false);
 
 function withGlobal(opts = {}) {
@@ -274,6 +279,29 @@ faqCmd
   .argument('<idOrCode>', 'FAQ 题号（如 Q1.1、Q5.3）或 ID')
   .option('--json', 'JSON 输出')
   .action((idOrCode, opts) => faqShow(idOrCode, withGlobal(opts)));
+
+const uploadCmd = program.command('upload').description('上传帖子/评论图片与视频（默认自动压缩）');
+uploadCmd
+  .command('image')
+  .argument('<filePath>', '本地图片路径')
+  .description('上传帖子配图（默认自动转 WebP 压缩，需发帖权限）')
+  .option('--no-compress', '跳过自动压缩，上传原图')
+  .option('--json', 'JSON 输出')
+  .action((filePath, opts) => uploadImage(filePath, withGlobal(opts)));
+uploadCmd
+  .command('comment-image')
+  .argument('<filePath>', '本地图片路径')
+  .description('上传评论配图（默认自动转 WebP 压缩，需评论权限）')
+  .option('--no-compress', '跳过自动压缩，上传原图')
+  .option('--json', 'JSON 输出')
+  .action((filePath, opts) => uploadCommentImage(filePath, withGlobal(opts)));
+uploadCmd
+  .command('video')
+  .argument('<filePath>', '本地视频路径')
+  .description('上传帖子视频（默认自动压缩为 H.264 MP4，需发帖权限）')
+  .option('--no-compress', '跳过自动压缩，上传原视频')
+  .option('--json', 'JSON 输出')
+  .action((filePath, opts) => uploadVideo(filePath, withGlobal(opts)));
 
 const mcp = program.command('mcp').description('MCP');
 mcp
